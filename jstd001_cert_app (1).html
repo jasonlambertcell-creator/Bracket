@@ -1,0 +1,781 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>CTTi | J-STD-001 Bracket Study Tool</title>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+:root {
+  --bg: #f2f4f8;
+  --surface: #ffffff;
+  --surface2: #f0f2f6;
+  --surface3: #e4e8f0;
+  --border: #dde1ea;
+  --border-mid: #c2c8d8;
+  --text: #1a1f2e;
+  --text-secondary: #4a5268;
+  --text-tertiary: #8890a8;
+  --accent: #1B75BC;
+  --accent-dim: #deeaf8;
+  --mono: 'IBM Plex Mono', monospace;
+  --sans: 'IBM Plex Sans', sans-serif;
+
+  --green-bg: #edf7f1; --green-border: #2d9e5f; --green-text: #1a6e3f;
+  --amber-bg: #fef9ec; --amber-border: #d4a017; --amber-text: #8a6100;
+  --red-bg: #fef0f0; --red-border: #e05555; --red-text: #b02020;
+  --gray-bg: #f4f5f8; --gray-border: #c2c8d8; --gray-text: #5a6070;
+}
+
+body {
+  font-family: var(--sans);
+  background: var(--bg);
+  color: var(--text);
+  min-height: 100vh;
+  padding: 0;
+}
+
+/* ── Layout ── */
+.app { display: flex; flex-direction: column; min-height: 100vh; }
+
+.topbar {
+  background: #ffffff;
+  border-bottom: 1px solid var(--border);
+  padding: 0 1.5rem;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  height: 60px;
+  position: sticky;
+  top: 0;
+  z-index: 10;
+  box-shadow: 0 1px 4px rgba(0,0,0,0.06);
+}
+.topbar-brand {
+  display: flex; align-items: center; gap: 10px;
+}
+.topbar-tag {
+  font-family: var(--mono);
+  font-size: 10px;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--accent);
+  background: var(--accent-dim);
+  border: 1px solid #2a4a8a;
+  border-radius: 4px;
+  padding: 2px 7px;
+}
+.topbar-title {
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--text);
+}
+
+/* Mode switcher */
+.mode-switch {
+  display: flex;
+  background: var(--surface2);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 3px;
+  gap: 2px;
+}
+.mode-btn {
+  padding: 5px 14px;
+  font-size: 12px;
+  font-weight: 500;
+  font-family: var(--sans);
+  border: none;
+  border-radius: 6px;
+  cursor: pointer;
+  transition: background 0.15s, color 0.15s;
+  background: transparent;
+  color: var(--text-secondary);
+}
+.mode-btn.active {
+  background: var(--accent);
+  color: #fff;
+}
+
+.main { flex: 1; max-width: 720px; margin: 0 auto; width: 100%; padding: 2rem 1.25rem 4rem; }
+
+/* ── Cards ── */
+.card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 1.25rem 1.5rem;
+  margin-bottom: 1rem;
+}
+.card-label {
+  font-family: var(--mono);
+  font-size: 10px;
+  text-transform: uppercase;
+  letter-spacing: 0.12em;
+  color: var(--text-tertiary);
+  margin-bottom: 12px;
+}
+
+/* ── Flowchart ── */
+.flowchart { display: flex; flex-direction: column; align-items: center; }
+.flow-node {
+  width: 100%; max-width: 360px; text-align: center;
+  padding: 11px 18px; border-radius: 8px;
+  font-size: 13px; font-weight: 500;
+  background: var(--surface2); border: 1px solid var(--border-mid);
+  color: var(--text);
+}
+.flow-node.start { font-family: var(--mono); font-size: 11px; letter-spacing: 0.04em; color: var(--text-secondary); }
+.flow-node.question { background: var(--accent-dim); border-color: #a8c8e8; color: #1B75BC; }
+.flow-node.question .sub { font-size: 11px; font-weight: 400; margin-top: 3px; opacity: 0.75; }
+.flow-arrow { font-size: 16px; color: var(--text-tertiary); padding: 3px 0; line-height: 1; }
+.flow-branches { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; width: 100%; max-width: 480px; margin: 3px 0; }
+.flow-branch { display: flex; flex-direction: column; align-items: center; }
+.flow-branch-label { font-size: 11px; font-family: var(--mono); color: var(--text-tertiary); padding: 3px 0; }
+.flow-outcome { width: 100%; text-align: center; padding: 9px 10px; border-radius: 8px; font-size: 12px; font-weight: 500; }
+.flow-outcome.bad { background: var(--red-bg); border: 1px solid var(--red-border); color: var(--red-text); }
+.flow-outcome.good { background: var(--green-bg); border: 1px solid var(--green-border); color: var(--green-text); }
+.flow-outcome .sub { font-size: 11px; font-weight: 400; margin-top: 2px; opacity: 0.8; }
+
+/* ── Reference tool selects ── */
+select {
+  font-family: var(--sans);
+  font-size: 14px;
+  padding: 9px 12px;
+  border: 1px solid var(--border-mid);
+  border-radius: 8px;
+  background: var(--surface2);
+  color: var(--text);
+  cursor: pointer;
+  appearance: none;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1l5 5 5-5' stroke='%238890a8' stroke-width='1.5' fill='none' stroke-linecap='round'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 12px center;
+  padding-right: 32px;
+}
+select:focus { outline: 2px solid var(--accent); outline-offset: 1px; }
+
+.bracket-inputs { display: flex; gap: 12px; align-items: flex-end; flex-wrap: wrap; }
+.bracket-slot { text-align: center; }
+.bracket-slot label { display: block; font-family: var(--mono); font-size: 10px; text-transform: uppercase; letter-spacing: 0.08em; color: var(--text-tertiary); margin-bottom: 5px; }
+.bracket-slot select { width: 72px; font-size: 16px; font-weight: 500; text-align: center; padding: 8px 4px; }
+.bracket-preview-wrap { padding-bottom: 4px; }
+.bracket-preview-wrap span { display: block; font-family: var(--mono); font-size: 10px; color: var(--text-tertiary); margin-bottom: 4px; text-transform: uppercase; letter-spacing: 0.06em; }
+#bracket-preview { font-family: var(--mono); font-size: 22px; font-weight: 500; color: var(--accent); letter-spacing: 2px; }
+
+/* Comply buttons */
+.comply-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.comply-btn {
+  display: flex; flex-direction: column; gap: 4px;
+  padding: 13px 15px; border-radius: 10px;
+  border: 1px solid var(--border-mid);
+  background: var(--surface2); cursor: pointer;
+  transition: border-color 0.15s, background 0.15s;
+  text-align: left;
+}
+.comply-btn .title { font-size: 13px; font-weight: 500; color: var(--text); }
+.comply-btn .sub { font-size: 11px; color: var(--text-secondary); }
+.comply-btn.active-no { border-color: #e05555; background: var(--red-bg); }
+.comply-btn.active-no .title { color: var(--red-text); }
+.comply-btn.active-no .sub { color: #b02020; opacity: 0.75; }
+.comply-btn.active-yes { border-color: #2d9e5f; background: var(--green-bg); }
+.comply-btn.active-yes .title { color: var(--green-text); }
+.comply-btn.active-yes .sub { color: #1a6e3f; opacity: 0.75; }
+
+/* Result grid */
+.result-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-bottom: 1rem; }
+.result-card { border-radius: 10px; border: 1px solid; padding: 16px 10px; text-align: center; }
+.result-card .class-label { font-family: var(--mono); font-size: 11px; opacity: 0.6; margin-bottom: 8px; }
+.result-card .letter { font-family: var(--mono); font-size: 30px; font-weight: 500; margin-bottom: 4px; letter-spacing: 2px; }
+.result-card .outcome { font-size: 12px; font-weight: 500; margin-bottom: 2px; }
+.result-card .action { font-size: 11px; opacity: 0.7; }
+
+.plain-box {
+  background: var(--surface2);
+  border-left: 3px solid var(--border-mid);
+  border-radius: 0 8px 8px 0;
+  padding: 12px 14px;
+  margin-bottom: 1rem;
+}
+.plain-box .plain-label { font-family: var(--mono); font-size: 10px; text-transform: uppercase; letter-spacing: 0.08em; color: var(--text-tertiary); margin-bottom: 5px; }
+.plain-box p { font-size: 13px; color: var(--text-secondary); line-height: 1.65; }
+
+.key { display: flex; flex-wrap: wrap; gap: 8px; }
+.key-pill { font-size: 12px; padding: 4px 12px; border-radius: 99px; font-weight: 500; border: 1px solid; }
+
+/* ── QUIZ MODE ── */
+.quiz-header {
+  display: flex; align-items: center; justify-content: space-between;
+  margin-bottom: 1.5rem;
+}
+.quiz-progress-wrap { flex: 1; margin: 0 1rem; }
+.quiz-progress-label { font-size: 11px; color: var(--text-tertiary); font-family: var(--mono); margin-bottom: 5px; }
+.quiz-progress-bar { height: 4px; background: var(--surface3); border-radius: 99px; overflow: hidden; }
+.quiz-progress-fill { height: 100%; background: var(--accent); border-radius: 99px; transition: width 0.4s ease; }
+.quiz-score-badge {
+  font-family: var(--mono); font-size: 12px; font-weight: 500;
+  padding: 4px 10px; border-radius: 6px;
+  background: var(--surface2); border: 1px solid var(--border-mid);
+  color: var(--text-secondary);
+  white-space: nowrap;
+}
+
+.quiz-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  padding: 1.5rem;
+  margin-bottom: 1rem;
+}
+.quiz-q-label { font-family: var(--mono); font-size: 10px; text-transform: uppercase; letter-spacing: 0.12em; color: var(--text-tertiary); margin-bottom: 10px; }
+.quiz-rule {
+  font-size: 15px; font-weight: 500; color: var(--text);
+  line-height: 1.5; margin-bottom: 8px;
+}
+.quiz-bracket-highlight {
+  font-family: var(--mono); color: var(--accent); font-size: 16px;
+}
+.quiz-situation {
+  font-size: 13px; color: var(--text-secondary); line-height: 1.6;
+  background: var(--surface2); border-radius: 8px; padding: 10px 12px;
+  border-left: 3px solid var(--border-mid);
+  margin-bottom: 1.25rem;
+}
+.quiz-situation strong { color: var(--text); font-weight: 500; }
+
+/* Class answer grid */
+.quiz-answer-section { margin-bottom: 1rem; }
+.quiz-answer-label { font-size: 11px; font-family: var(--mono); color: var(--text-tertiary); text-transform: uppercase; letter-spacing: 0.08em; margin-bottom: 8px; }
+.quiz-class-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 1rem; }
+.class-answer-wrap { display: flex; flex-direction: column; gap: 4px; }
+.class-answer-wrap label { font-size: 11px; font-family: var(--mono); color: var(--text-tertiary); text-align: center; }
+.class-options { display: flex; flex-direction: column; gap: 4px; }
+.answer-opt {
+  padding: 7px 0; text-align: center; border-radius: 6px;
+  border: 1px solid var(--border-mid); background: var(--surface2);
+  font-family: var(--mono); font-size: 15px; font-weight: 500;
+  color: var(--text-secondary); cursor: pointer;
+  transition: border-color 0.12s, background 0.12s, color 0.12s;
+}
+.answer-opt:hover { border-color: var(--accent); color: var(--accent); }
+.answer-opt.selected { border-color: var(--accent); background: var(--accent-dim); color: var(--accent); }
+.answer-opt.correct { border-color: var(--green-border); background: var(--green-bg); color: var(--green-text); }
+.answer-opt.wrong { border-color: var(--red-border); background: var(--red-bg); color: var(--red-text); }
+.answer-opt.reveal-correct { border-color: var(--green-border); background: var(--green-bg); color: var(--green-text); }
+.answer-opt.disabled { pointer-events: none; opacity: 0.4; }
+
+.quiz-submit-row { display: flex; gap: 10px; align-items: center; }
+.quiz-btn {
+  padding: 10px 22px; border-radius: 8px; font-size: 13px; font-weight: 500;
+  font-family: var(--sans); cursor: pointer; border: none; transition: opacity 0.15s, transform 0.1s;
+}
+.quiz-btn:active { transform: scale(0.98); }
+.quiz-btn-primary { background: var(--accent); color: #fff; }
+.quiz-btn-primary:disabled { opacity: 0.35; cursor: not-allowed; transform: none; }
+.quiz-btn-secondary { background: var(--surface2); color: var(--text-secondary); border: 1px solid var(--border-mid); }
+
+.quiz-feedback {
+  display: none; margin-top: 1rem;
+  padding: 12px 14px; border-radius: 8px;
+  font-size: 13px; line-height: 1.6;
+}
+.quiz-feedback.correct-fb { background: var(--green-bg); border: 1px solid var(--green-border); color: var(--green-text); }
+.quiz-feedback.wrong-fb { background: var(--red-bg); border: 1px solid var(--red-border); color: var(--red-text); }
+.quiz-feedback .fb-title { font-weight: 600; margin-bottom: 4px; font-size: 14px; }
+.quiz-feedback .fb-why { margin-top: 6px; opacity: 0.85; }
+
+/* Results screen */
+.results-screen { text-align: center; padding: 2rem 1rem; }
+.results-score { font-family: var(--mono); font-size: 56px; font-weight: 500; color: var(--accent); line-height: 1; margin-bottom: 8px; }
+.results-label { font-size: 14px; color: var(--text-secondary); margin-bottom: 2rem; }
+.results-breakdown { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-bottom: 2rem; }
+.rb-card { background: var(--surface2); border: 1px solid var(--border); border-radius: 10px; padding: 14px 10px; text-align: center; }
+.rb-num { font-family: var(--mono); font-size: 24px; font-weight: 500; margin-bottom: 4px; }
+.rb-lbl { font-size: 11px; color: var(--text-tertiary); }
+.rb-card.correct .rb-num { color: var(--green-text); }
+.rb-card.wrong .rb-num { color: var(--red-text); }
+.rb-card.pct .rb-num { color: var(--accent); }
+
+@media (max-width: 500px) {
+  .topbar-title { display: none; }
+  .comply-grid { grid-template-columns: 1fr; }
+  .results-breakdown { grid-template-columns: repeat(3, 1fr); }
+}
+</style>
+</head>
+<body>
+<div class="app">
+
+  <!-- Top bar -->
+  <div class="topbar">
+    <div class="topbar-brand">
+      <img src="data:image/jpeg;base64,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" alt="CTTi – Circuit Technology Training Inc" style="height:36px;width:auto;display:block;">
+      <div style="width:1px;height:28px;background:var(--border);margin:0 4px;"></div>
+      <span class="topbar-title" style="color:var(--text-secondary);font-weight:400;font-size:13px;">J-STD-001 Bracket Study Tool</span>
+    </div>
+    <div class="mode-switch">
+      <button class="mode-btn active" id="mode-ref" onclick="switchMode('reference')">Reference</button>
+      <button class="mode-btn" id="mode-quiz" onclick="switchMode('quiz')">Quiz</button>
+    </div>
+  </div>
+
+  <div class="main">
+
+    <!-- ═══════════════════════════════ REFERENCE MODE ═══════════════════════════════ -->
+    <div id="reference-mode">
+
+      <!-- How it works -->
+      <div class="card" style="margin-bottom:1.25rem;">
+        <div class="card-label">How the bracket system works</div>
+        <p style="font-size:13px;color:var(--text-secondary);line-height:1.7;margin-bottom:10px;">
+          In J-STD-001, every <strong style="color:var(--text);">shall</strong> or <strong style="color:var(--text);">shall not</strong> statement is followed by a bracket like <code style="font-family:var(--mono);background:var(--surface2);padding:1px 6px;border-radius:4px;font-size:12px;color:var(--accent);">[D1D2D3]</code>. The bracket is written from the perspective of <em>noncompliance</em> — it tells you what happens if the rule is violated.
+        </p>
+        <p style="font-size:13px;color:var(--text-secondary);line-height:1.7;margin-bottom:1.25rem;">
+          If you <strong style="color:var(--red-text);">broke the rule</strong>, the bracket applies as written. If you <strong style="color:var(--green-text);">followed the rule</strong>, every P and D converts to A — except N, which never changes.
+        </p>
+        <div class="flowchart">
+          <div class="flow-node start">Apply the criteria to the observed condition</div>
+          <div class="flow-arrow">↓</div>
+          <div class="flow-node question">Did I do what was asked?<div class="sub">Compare the shall statement to what you observe</div></div>
+          <div class="flow-arrow">↓</div>
+          <div class="flow-branches">
+            <div class="flow-branch">
+              <div class="flow-branch-label">NO — rule violated</div>
+              <div class="flow-arrow">↓</div>
+              <div class="flow-outcome bad">Bracket applies as written<div class="sub">Whatever [_1_2_3] says holds true</div></div>
+            </div>
+            <div class="flow-branch">
+              <div class="flow-branch-label">YES — rule followed</div>
+              <div class="flow-arrow">↓</div>
+              <div class="flow-outcome good">P's and D's → A &nbsp;|&nbsp; N's never change<div class="sub">Compliance removes negative outcomes</div></div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Step 1 -->
+      <div class="card">
+        <div class="card-label">Step 1 — Enter your bracket</div>
+        <div class="bracket-inputs">
+          <div class="bracket-slot"><label>Class 1</label><select id="c1" onchange="renderRef()"><option>A</option><option>P</option><option selected>D</option><option>N</option></select></div>
+          <div class="bracket-slot"><label>Class 2</label><select id="c2" onchange="renderRef()"><option>A</option><option>P</option><option selected>D</option><option>N</option></select></div>
+          <div class="bracket-slot"><label>Class 3</label><select id="c3" onchange="renderRef()"><option>A</option><option>P</option><option selected>D</option><option>N</option></select></div>
+          <div class="bracket-preview-wrap"><span>Bracket</span><div id="bracket-preview">[D1D2D3]</div></div>
+        </div>
+      </div>
+
+      <!-- Step 2 -->
+      <div class="card">
+        <div class="card-label">Step 2 — Did you comply with the rule?</div>
+        <div class="comply-grid">
+          <button class="comply-btn active-no" id="btn-no" onclick="setComply(false)">
+            <span class="title">No — rule was violated</span>
+            <span class="sub">Bracket applies exactly as written</span>
+          </button>
+          <button class="comply-btn" id="btn-yes" onclick="setComply(true)">
+            <span class="title">Yes — rule was followed</span>
+            <span class="sub">P and D entries convert to A</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Step 3 -->
+      <div class="card">
+        <div class="card-label">Step 3 — Result by product class</div>
+        <div class="result-grid" id="result-grid"></div>
+        <div class="plain-box">
+          <div class="plain-label">What this means</div>
+          <p id="plain-text"></p>
+        </div>
+      </div>
+
+      <!-- Key -->
+      <div class="card">
+        <div class="card-label">Letter key</div>
+        <div class="key">
+          <span class="key-pill" style="background:var(--green-bg);color:var(--green-text);border-color:var(--green-border);">A = Acceptable</span>
+          <span class="key-pill" style="background:var(--amber-bg);color:var(--amber-text);border-color:var(--amber-border);">P = Process indicator</span>
+          <span class="key-pill" style="background:var(--red-bg);color:var(--red-text);border-color:var(--red-border);">D = Defect</span>
+          <span class="key-pill" style="background:var(--gray-bg);color:var(--gray-text);border-color:var(--gray-border);">N = No requirement</span>
+        </div>
+        <p style="font-size:12px;color:var(--text-tertiary);margin-top:10px;line-height:1.6;">A defect for Class 1 is also a defect for Classes 2 and 3. A defect for Class 2 is also a defect for Class 3, but may not apply to Class 1 where less demanding criteria apply.</p>
+      </div>
+    </div>
+
+    <!-- ═══════════════════════════════ QUIZ MODE ═══════════════════════════════ -->
+    <div id="quiz-mode" style="display:none;">
+
+      <!-- Progress bar -->
+      <div class="quiz-header">
+        <span class="quiz-score-badge" id="q-score-badge">0 / 0</span>
+        <div class="quiz-progress-wrap">
+          <div class="quiz-progress-label" id="q-progress-label">Question 0 of 10</div>
+          <div class="quiz-progress-bar"><div class="quiz-progress-fill" id="q-progress-fill" style="width:0%"></div></div>
+        </div>
+        <button class="quiz-btn quiz-btn-secondary" onclick="restartQuiz()" style="font-size:12px;padding:6px 12px;">Restart</button>
+      </div>
+
+      <!-- Active question -->
+      <div id="quiz-active">
+        <div class="quiz-card">
+          <div class="quiz-q-label" id="q-num-label">Question 1</div>
+          <div class="quiz-rule" id="q-rule"></div>
+          <div class="quiz-situation" id="q-situation"></div>
+
+          <div class="quiz-answer-label">Select the outcome for each product class</div>
+          <div class="quiz-class-grid" id="q-class-grid"></div>
+
+          <div class="quiz-submit-row">
+            <button class="quiz-btn quiz-btn-primary" id="q-submit-btn" onclick="submitAnswer()" disabled>Check answer</button>
+            <button class="quiz-btn quiz-btn-secondary" id="q-next-btn" onclick="nextQuestion()" style="display:none;">Next question →</button>
+          </div>
+
+          <div class="quiz-feedback" id="q-feedback">
+            <div class="fb-title" id="fb-title"></div>
+            <div id="fb-body"></div>
+            <div class="fb-why" id="fb-why"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Results screen -->
+      <div id="quiz-results" style="display:none;">
+        <div class="card results-screen">
+          <div class="results-score" id="r-score"></div>
+          <div class="results-label" id="r-label"></div>
+          <div class="results-breakdown">
+            <div class="rb-card correct"><div class="rb-num" id="r-correct"></div><div class="rb-lbl">Correct</div></div>
+            <div class="rb-card wrong"><div class="rb-num" id="r-wrong"></div><div class="rb-lbl">Incorrect</div></div>
+            <div class="rb-card pct"><div class="rb-num" id="r-pct"></div><div class="rb-lbl">Score</div></div>
+          </div>
+          <button class="quiz-btn quiz-btn-primary" onclick="restartQuiz()" style="margin:0 auto;">Try again</button>
+        </div>
+      </div>
+
+    </div>
+  </div>
+</div>
+
+<script>
+// ── Color maps ──
+const C = {
+  A: { bg:'#0d2b1a', border:'#1a5c35', text:'#4ade80', label:'Acceptable', desc:'Meets the standard' },
+  P: { bg:'#2b1f0a', border:'#6b4a0f', text:'#fbbf24', label:'Process indicator', desc:'Flag for process review' },
+  D: { bg:'#2b0f0f', border:'#6b1f1f', text:'#f87171', label:'Defect', desc:'Must be corrected' },
+  N: { bg:'#1a1e2b', border:'#3d4560', text:'#94a3b8', label:'No requirement', desc:'Not applicable' }
+};
+
+// ── Quiz question bank ──
+const QUESTIONS = [
+  {
+    rule: 'There shall [D1D2D3] be no broken strands in the wire termination.',
+    bracket: ['D','D','D'],
+    comply: false,
+    situation: 'An inspector examines a wire and finds two broken strands. The wire will operate at 4 kV.',
+    why: 'Broken strands reduce current-carrying capacity and create failure points under vibration. The rule was violated, so [D1D2D3] applies exactly as written — defect for all three classes.'
+  },
+  {
+    rule: 'There shall [D1D2D3] be no broken strands in the wire termination.',
+    bracket: ['D','D','D'],
+    comply: true,
+    situation: 'An inspector examines a wire and finds zero broken strands. The termination looks clean.',
+    why: 'The rule was followed — no broken strands present. Every D in [D1D2D3] converts to A. Compliance always flips P and D to A, except N which never changes.'
+  },
+  {
+    rule: 'Solder shall [N1P2D3] cover a minimum of 75% of the lead length.',
+    bracket: ['N','P','D'],
+    comply: false,
+    situation: 'Solder coverage is measured at 60% of the lead length — below the required 75% minimum.',
+    why: 'The rule was violated. The bracket applies as written: N for Class 1 (no requirement exists), P for Class 2 (marginal — flag for process review), and D for Class 3 (must be corrected).'
+  },
+  {
+    rule: 'Solder shall [N1P2D3] cover a minimum of 75% of the lead length.',
+    bracket: ['N','P','D'],
+    comply: true,
+    situation: 'Solder coverage is measured at 82% of the lead length — well above the 75% minimum.',
+    why: 'The rule was followed. P for Class 2 and D for Class 3 both flip to A. N for Class 1 stays as N — no requirement exists for Class 1 regardless of compliance.'
+  },
+  {
+    rule: 'There shall [N1D2D3] be a documented and approved soldering process in place.',
+    bracket: ['N','D','D'],
+    comply: false,
+    situation: 'A manufacturer has no written soldering process on file. Operators follow verbal instructions only.',
+    why: 'No documented process means the rule is violated. N stays N for Class 1. Classes 2 and 3 are both defects — without documentation there is no traceability or repeatability.'
+  },
+  {
+    rule: 'There shall [N1D2D3] be a documented and approved soldering process in place.',
+    bracket: ['N','D','D'],
+    comply: true,
+    situation: 'A manufacturer presents a written, approved soldering process signed off by their quality team.',
+    why: 'The rule was followed. D for Classes 2 and 3 converts to A. N for Class 1 stays unchanged — that class simply has no requirement for this condition.'
+  },
+  {
+    rule: 'There shall [N1N2D3] be no flux residue remaining on the assembly after cleaning.',
+    bracket: ['N','N','D'],
+    comply: false,
+    situation: 'After cleaning, visible flux residue remains around several solder joints on the board.',
+    why: 'The rule was violated. N stays N for Classes 1 and 2 — neither has a requirement here. Class 3 is a defect because high-reliability assemblies require complete flux removal.'
+  },
+  {
+    rule: 'Lead protrusion shall [A1P2D3] not exceed the maximum specified limit.',
+    bracket: ['A','P','D'],
+    comply: false,
+    situation: 'Lead protrusion is measured and found to exceed the maximum limit specified for the board thickness.',
+    why: 'The rule was violated. The bracket applies as written: A for Class 1 (still acceptable even when violated), P for Class 2 (flag for process review), and D for Class 3 (must be corrected).'
+  },
+  {
+    rule: 'There shall [D1D2D3] be no cold or disturbed solder joints on any termination.',
+    bracket: ['D','D','D'],
+    comply: false,
+    situation: 'A quality check reveals a dull, grainy-looking solder joint — a classic cold solder joint.',
+    why: 'Cold joints have poor crystalline structure and fail under thermal cycling or vibration. The rule is violated, so [D1D2D3] applies as written — defect for all three classes.'
+  },
+  {
+    rule: 'Defects shall [D1D2D3] be identified, documented and dispositioned by the manufacturer.',
+    bracket: ['D','D','D'],
+    comply: true,
+    situation: 'A defect is found. The manufacturer logs it, documents the finding, and formally dispositions it per their quality process.',
+    why: 'The rule was followed — the defect was properly handled. All D entries convert to A. This is a process control requirement; compliance confirms the quality system is functioning.'
+  },
+  {
+    rule: 'Components shall [N1P2D3] not be cracked, chipped, or otherwise physically damaged.',
+    bracket: ['N','P','D'],
+    comply: false,
+    situation: 'A resistor on the board shows a hairline crack on its body, visible under magnification.',
+    why: 'The rule was violated — the component is damaged. N stays for Class 1. Class 2 gets a process indicator (something in handling or assembly caused this). Class 3 is a defect — cracked components in high-reliability assemblies must be replaced.'
+  },
+  {
+    rule: 'There shall [N1P2D3] be no solder balls present on the assembly.',
+    bracket: ['N','P','D'],
+    comply: true,
+    situation: 'The assembly is inspected carefully under magnification. No solder balls are found anywhere.',
+    why: 'The rule was followed — no solder balls are present. P for Class 2 and D for Class 3 both convert to A. N for Class 1 remains N.'
+  }
+];
+
+// ── Reference mode ──
+let comply = false;
+
+function setComply(val) {
+  comply = val;
+  document.getElementById('btn-no').className = 'comply-btn' + (!val ? ' active-no' : '');
+  document.getElementById('btn-yes').className = 'comply-btn' + (val ? ' active-yes' : '');
+  renderRef();
+}
+
+function resolveRef(letter) {
+  if (letter === 'N') return 'N';
+  return comply ? 'A' : letter;
+}
+
+function renderRef() {
+  const bracket = ['c1','c2','c3'].map(id => document.getElementById(id).value);
+  document.getElementById('bracket-preview').textContent =
+    '[' + bracket[0] + '1' + bracket[1] + '2' + bracket[2] + '3]';
+
+  const results = bracket.map(resolveRef);
+  document.getElementById('result-grid').innerHTML = results.map((r, i) => {
+    const c = C[r];
+    return `<div class="result-card" style="background:${c.bg};border-color:${c.border};color:${c.text};">
+      <div class="class-label">Class ${i+1}</div>
+      <div class="letter">${r}</div>
+      <div class="outcome">${c.label}</div>
+      <div class="action">${c.desc}</div>
+    </div>`;
+  }).join('');
+
+  const hasD = results.includes('D'), hasP = results.includes('P'), hasN = bracket.includes('N');
+  let plain = '';
+  if (!comply) {
+    if (hasD && hasP) plain = 'The rule was not followed. Classes marked D are hard defects — the assembly must be corrected or formally dispositioned. Classes marked P are process indicators: not hard failures, but your process needs review.';
+    else if (hasD) plain = 'The rule was not followed and the result is a defect. This cannot be waived without documented approval — the assembly must be corrected or formally dispositioned per the standard.';
+    else if (hasP) plain = 'The rule was not followed, but no class has a hard defect. A process indicator (P) means the condition is marginal — flag it and review your process to prevent a future defect.';
+    else plain = 'The rule was not followed, but the bracket contains no D or P entries. No corrective action is needed for the affected classes.';
+    if (hasN) plain += ' The N class has no requirement in this standard — neither a pass nor a fail.';
+  } else {
+    const converted = bracket.filter(v => v === 'D' || v === 'P').length;
+    if (converted > 0) plain = 'The rule was followed, so all P and D entries convert to A (Acceptable). Compliance eliminates the negative outcome.';
+    else plain = 'The rule was followed. No P or D entries were present to convert — the result stays as-is.';
+    if (hasN) plain += ' The N class stays as N regardless of compliance — it has no requirement, so nothing to pass or fail.';
+  }
+  document.getElementById('plain-text').textContent = plain;
+}
+
+['c1','c2','c3'].forEach(id => document.getElementById(id).addEventListener('change', renderRef));
+setComply(false);
+renderRef();
+
+// ── Quiz mode ──
+let quizQuestions = [];
+let qIdx = 0;
+let score = 0;
+let answered = false;
+let userAnswers = [null, null, null]; // selections per class
+
+function shuffle(arr) {
+  const a = [...arr];
+  for (let i = a.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [a[i], a[j]] = [a[j], a[i]];
+  }
+  return a;
+}
+
+function switchMode(mode) {
+  const isQuiz = mode === 'quiz';
+  document.getElementById('reference-mode').style.display = isQuiz ? 'none' : '';
+  document.getElementById('quiz-mode').style.display = isQuiz ? '' : 'none';
+  document.getElementById('mode-ref').className = 'mode-btn' + (!isQuiz ? ' active' : '');
+  document.getElementById('mode-quiz').className = 'mode-btn' + (isQuiz ? ' active' : '');
+  if (isQuiz && quizQuestions.length === 0) restartQuiz();
+}
+
+function restartQuiz() {
+  quizQuestions = shuffle(QUESTIONS);
+  qIdx = 0;
+  score = 0;
+  answered = false;
+  document.getElementById('quiz-active').style.display = '';
+  document.getElementById('quiz-results').style.display = 'none';
+  loadQuestion();
+}
+
+function loadQuestion() {
+  answered = false;
+  userAnswers = [null, null, null];
+
+  const q = quizQuestions[qIdx];
+  const total = quizQuestions.length;
+
+  // Progress
+  document.getElementById('q-progress-label').textContent = `Question ${qIdx + 1} of ${total}`;
+  document.getElementById('q-progress-fill').style.width = ((qIdx / total) * 100) + '%';
+  document.getElementById('q-score-badge').textContent = `${score} / ${qIdx}`;
+  document.getElementById('q-num-label').textContent = `Question ${qIdx + 1}`;
+
+  // Rule — highlight the bracket
+  const ruleHtml = q.rule.replace(/\[([^\]]+)\]/, '<span class="quiz-bracket-highlight">[$1]</span>');
+  document.getElementById('q-rule').innerHTML = ruleHtml;
+
+  // Situation
+  document.getElementById('q-situation').innerHTML = `<strong>Situation:</strong> ${q.situation}`;
+
+  // Build per-class answer options
+  const letters = ['A', 'P', 'D', 'N'];
+  const grid = document.getElementById('q-class-grid');
+  grid.innerHTML = ['Class 1', 'Class 2', 'Class 3'].map((cls, ci) => `
+    <div class="class-answer-wrap">
+      <label>${cls}</label>
+      <div class="class-options">
+        ${letters.map(l => `
+          <div class="answer-opt" data-class="${ci}" data-letter="${l}" onclick="selectAnswer(${ci}, '${l}')">
+            ${l}
+          </div>
+        `).join('')}
+      </div>
+    </div>
+  `).join('');
+
+  // Reset UI
+  document.getElementById('q-submit-btn').disabled = true;
+  document.getElementById('q-submit-btn').style.display = '';
+  document.getElementById('q-next-btn').style.display = 'none';
+  const fb = document.getElementById('q-feedback');
+  fb.style.display = 'none';
+  fb.className = 'quiz-feedback';
+}
+
+function selectAnswer(classIdx, letter) {
+  if (answered) return;
+  userAnswers[classIdx] = letter;
+
+  // Update visual selection for this class column
+  document.querySelectorAll(`.answer-opt[data-class="${classIdx}"]`).forEach(el => {
+    el.className = 'answer-opt' + (el.dataset.letter === letter ? ' selected' : '');
+  });
+
+  // Enable submit if all three classes answered
+  document.getElementById('q-submit-btn').disabled = userAnswers.some(v => v === null);
+}
+
+function getCorrectAnswers(q) {
+  // Compute what the result should be per class given comply status
+  return q.bracket.map(letter => {
+    if (letter === 'N') return 'N';
+    return q.comply ? 'A' : letter;
+  });
+}
+
+function submitAnswer() {
+  if (answered) return;
+  answered = true;
+
+  const q = quizQuestions[qIdx];
+  const correct = getCorrectAnswers(q);
+  const allCorrect = userAnswers.every((v, i) => v === correct[i]);
+
+  if (allCorrect) score++;
+
+  // Mark each option
+  ['c1','c2','c3'].forEach((_, ci) => {
+    document.querySelectorAll(`.answer-opt[data-class="${ci}"]`).forEach(el => {
+      const l = el.dataset.letter;
+      const isCorrect = l === correct[ci];
+      const isSelected = l === userAnswers[ci];
+      if (isSelected && isCorrect) el.className = 'answer-opt correct';
+      else if (isSelected && !isCorrect) el.className = 'answer-opt wrong';
+      else if (!isSelected && isCorrect) el.className = 'answer-opt reveal-correct';
+      else el.className = 'answer-opt disabled';
+    });
+  });
+
+  // Feedback
+  const fb = document.getElementById('q-feedback');
+  const complyWord = q.comply ? 'followed' : 'violated';
+  fb.className = 'quiz-feedback ' + (allCorrect ? 'correct-fb' : 'wrong-fb');
+  document.getElementById('fb-title').textContent = allCorrect ? 'Correct!' : 'Not quite.';
+  document.getElementById('fb-body').textContent =
+    `The rule was ${complyWord}. Correct answers: Class 1 = ${correct[0]}, Class 2 = ${correct[1]}, Class 3 = ${correct[2]}.`;
+  document.getElementById('fb-why').textContent = q.why;
+  fb.style.display = 'block';
+
+  document.getElementById('q-submit-btn').style.display = 'none';
+  document.getElementById('q-next-btn').style.display = '';
+  document.getElementById('q-score-badge').textContent = `${score} / ${qIdx + 1}`;
+}
+
+function nextQuestion() {
+  qIdx++;
+  if (qIdx >= quizQuestions.length) {
+    showResults();
+  } else {
+    loadQuestion();
+  }
+}
+
+function showResults() {
+  document.getElementById('quiz-active').style.display = 'none';
+  document.getElementById('quiz-results').style.display = '';
+  const total = quizQuestions.length;
+  const pct = Math.round((score / total) * 100);
+  document.getElementById('r-score').textContent = `${pct}%`;
+  document.getElementById('r-correct').textContent = score;
+  document.getElementById('r-wrong').textContent = total - score;
+  document.getElementById('r-pct').textContent = pct + '%';
+
+  let label = '';
+  if (pct === 100) label = 'Perfect score — you\'ve mastered the bracket system.';
+  else if (pct >= 80) label = 'Great result — ready for certification.';
+  else if (pct >= 60) label = 'Good progress — review the questions you missed.';
+  else label = 'Keep studying — try the Reference tab to reinforce the rules.';
+  document.getElementById('r-label').textContent = label;
+
+  // Final progress bar
+  document.getElementById('q-progress-fill').style.width = '100%';
+  document.getElementById('q-score-badge').textContent = `${score} / ${total}`;
+}
+</script>
+</body>
+</html>
