@@ -1,0 +1,10 @@
+# Render output — regenerate with `python3 scripts/render_slides.py`
+build/
+
+# Python
+__pycache__/
+*.pyc
+
+# OS / editor cruft
+.DS_Store
+*.swp
